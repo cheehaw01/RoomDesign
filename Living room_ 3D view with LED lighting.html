@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living room: 3D view</title>
+<style>
+:root{--fg:#1d2326;--pn:rgba(244,246,246,.88);--ln:rgba(29,35,38,.22);--ac:#2f6f73;--bg:#e9eceb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fg:#e6ecec;--pn:rgba(22,27,29,.88);--ln:rgba(230,236,236,.25);--ac:#7fc4c6;--bg:#0f1314;color-scheme:dark}}
+:root[data-theme="dark"]{--fg:#e6ecec;--pn:rgba(22,27,29,.88);--ln:rgba(230,236,236,.25);--ac:#7fc4c6;--bg:#0f1314;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;max-width:70%;background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:6px 10px}
+#hd b{font-weight:600}#hd span{opacity:.75;display:block;font-size:12px}
+#ui{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+#ui>*{background:var(--pn);border:1px solid var(--ln);border-radius:8px;color:var(--fg);padding:7px 11px;font:inherit}
+button{cursor:pointer}button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.sw{width:30px;height:30px;padding:0!important;border-radius:50%!important}
+input[type=range]{width:90px;padding:0}
+</style></head><body>
+<div id="hd"><b>Living room, V2 concept</b><span>Drag to orbit. Scroll or pinch to zoom.</span></div>
+<div id="ui">
+<button id="led" class="on">LED strips</button><span id="sw" style="display:flex;gap:6px;padding:4px 8px"></span>
+<input id="br" type="range" min="0.1" max="1" step="0.05" value="0.8" aria-label="LED brightness">
+<button id="nt" class="on">Night</button><button id="dr">Secret door</button><button id="db">Board bay</button>
+<button class="v" data-v="0">Inside SE</button><button class="v" data-v="1">Front</button><button class="v" data-v="2">Top</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,S=new T.Scene(),H=2.77;S.background=new T.Color(0x0b0d0e);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const C=new T.PerspectiveCamera(58,1,.05,60);
+const M=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:0},o||{}));
+const mw=M(0xeeeae2),mf=M(0xb7b2a8,{roughness:.9}),mb=M(0xe4ded2),md=M(0xf3f0ea),mt=M(0xb98b5b,{roughness:.5}),mk=M(0x1a1a1a),ms=M(0x8d887f);
+const ledM=new T.MeshBasicMaterial({color:0xffb36b}),glM=new T.MeshBasicMaterial({color:0xffb36b,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false});
+function B(x0,x1,y0,y1,z0,z1,m,p){const g=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);g.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);(p||S).add(g);return g}
+function P(a,y0,y1,m,p){const g=new T.Mesh(new T.ExtrudeGeometry(new T.Shape(a.map(q=>new T.Vector2(q[0],q[1]))),{depth:y1-y0,bevelEnabled:false}),m);g.rotation.x=Math.PI/2;g.position.y=y1;(p||S).add(g);return g}
+const lt=[];function PL(x,y,z,i,d,p){const l=new T.PointLight(0xffb36b,i,d,2);l.position.set(x,y,z);(p||S).add(l);lt.push([l,i]);return l}
+function led(x0,x1,y0,y1,z0,z1,p){B(x0,x1,y0,y1,z0,z1,ledM,p);const e=.025;B(x0-e,x1+e,y0-e,y1+e,z0-e,z1+e,glM,p)}
+let s=7;const rn=()=>(s=s*16807%2147483647)/2147483647;
+function books(x0,x1,y,z,p,hm){let x=x0;while(x<x1-.05){const w=.025+rn()*.03,h=.14+rn()*hm;B(x,x+w,y,y+h,z,z+.2,M(new T.Color().setHSL(rn(),.4,.5)),p);x+=w+.004}}
+/* floor and ceiling */
+P([[.6,0],[3.99,0],[3.99,1.87],[4.69,1.87],[4.69,3.5],[0,3.5],[0,.58]],-.05,0,mf);
+const ce=P([[.6,0],[4.69,0],[4.69,3.5],[0,3.5],[0,.58]],H,H+.05,mw);
+/* walls (hidden when the camera is outside them) */
+const walls=[];function W(n,p){const g=new T.Group();S.add(g);walls.push({g,n:new T.Vector3(...n),p:new T.Vector3(...p)});return g}
+let g=W([0,0,1],[2,0,0]);
+B(.6,2.94,0,H,-.06,0,mw,g);B(2.94,3.69,0,.21,-.06,0,mw,g);B(2.94,3.69,1.21,H,-.06,0,mw,g);B(3.69,4.69,0,H,-.06,0,mw,g);
+B(2.94,3.69,.21,1.21,-.7,-.06,new T.MeshStandardMaterial({color:0x151412,side:T.BackSide}),g);
+B(3.0,3.35,.21,.5,-.5,-.15,M(0x9b7a52),g);B(3.4,3.65,.21,.42,-.6,-.2,M(0x8a6c48),g);
+g=W([-1,0,0],[4.69,0,1.7]);B(4.69,4.79,0,H,-.06,3.5,mw,g);
+g=W([0,0,-1],[1.8,0,3.5]);B(-.1,3.59,0,H,3.5,3.6,mw,g);
+g=W([1,0,0],[0,0,2]);
+[[.58,.89,0,H],[.89,1.43,0,1.2],[.89,1.43,2.2,H],[1.43,2.57,0,H],[2.57,3.43,2.05,H],[3.43,3.5,0,H]].forEach(a=>B(-.1,0,a[2],a[3],a[0],a[1],mw,g));
+B(-.06,-.04,1.2,2.2,.89,1.43,new T.MeshBasicMaterial({color:0x9ccbff,transparent:true,opacity:.35}),g);
+B(-.07,0,1.2,1.24,.89,1.43,mk,g);B(-.07,0,2.16,2.2,.89,1.43,mk,g);B(-.07,0,1.2,2.2,.89,.93,mk,g);B(-.07,0,1.2,2.2,1.39,1.43,mk,g);
+g=W([.695,0,.719],[.3,0,.29]);const ch=new T.Mesh(new T.BoxGeometry(.836,H,.1),mw);ch.position.set(.265,H/2,.254);ch.rotation.y=.7686;g.add(ch);
+/* stair opening and half wall */
+B(3.87,3.99,0,.71,0,1.87,mw);
+for(let i=0;i<7;i++)B(3.99,4.69,-.18*(i+1)-.4,-.18*(i+1),1.87-.2*(i+1),1.87-.2*i,ms);
+/* west cabinet (follows the corner chamfer) */
+const WP=[[0,.58],[.6,0],[.6,.75],[0,.75]];
+P(WP,0,.71,mb);P(WP,1.92,H,mb);
+[[.05,.7],[1.94,2.75]].forEach(a=>{B(.015,.295,a[0],a[1],.75,.77,md);B(.305,.585,a[0],a[1],.75,.77,md)});
+/* table and wall cabinets */
+P([[0,.58],[.6,0],[2.87,0],[2.87,.6],[2.85,.68],[2.78,.74],[2.7,.75],[0,.75]],.71,.75,mt);
+B(.6,2.87,1.92,H,0,.38,mb);
+for(let i=0;i<3;i++){const x=.6+i*.757;B(x+.01,x+.375,1.94,2.75,.38,.4,md);B(x+.382,x+.747,1.94,2.75,.38,.4,md)}
+P([[.19,.4],[.6,0],[2.87,0],[2.87,.4]],1.6,1.62,mb);
+books(.75,2.8,1.62,.1,null,.12);
+led(.65,2.84,1.585,1.6,.34,.37);led(.65,2.84,1.885,1.9,.04,.07);
+PL(1,1.5,.38,.9,2.3);PL(1.75,1.5,.38,.9,2.3);PL(2.5,1.5,.38,.9,2.3);PL(1.2,1.8,.14,.5,1.5);PL(2.3,1.8,.14,.5,1.5);
+/* illustrative desk items */
+const mon=new T.MeshBasicMaterial({color:0x3a6ea5});
+B(1.45,2.05,.95,1.4,.3,.33,mk);B(1.47,2.03,.97,1.38,.335,.34,mon);B(1.72,1.78,.75,.95,.3,.34,mk);B(1.6,1.9,.75,.765,.5,.62,mk);
+/* east cabinet */
+const X0=2.87,X1=3.87;
+B(X0,X1,1.9,H,0,.6,mb);B(X0+.01,X0+.495,1.92,2.75,.6,.62,md);B(X0+.505,X1-.01,1.92,2.75,.6,.62,md);
+B(X0,X0+.02,0,1.9,0,.6,mb);B(X1-.02,X1,0,1.9,0,.6,mb);B(X0,X1,1.88,1.9,0,.6,mb);B(X0,X1,0,.21,.3,.6,mb);
+led(X0+.03,X1-.03,.2,.215,.57,.59);PL(3.37,.12,.95,.6,1.6);
+const DB=B(3.17,3.57,1.42,1.66,0,.05,M(0xd6d6d6));for(let i=0;i<10;i++)B(3.2+i*.034,3.225+i*.034,1.5,1.6,.05,.07,mk);
+const dl=PL(3.37,1.78,.3,0,1.4);dl.color.set(0xffffff);lt.pop();
+const L=new T.Group();L.position.set(X0+.02,0,.6);S.add(L);
+const lw=.96;B(0,lw,.21,1.23,-.3,-.28,mb,L);B(0,.02,.21,1.23,-.3,0,mb,L);B(lw-.02,lw,.21,1.23,-.3,0,mb,L);
+for(let k=0;k<4;k++){const y=.21+k*.34;B(0,lw,y,y+.02,-.3,0,mb,L);if(k>0)led(.03,lw-.03,y-.014,y,-.04,-.015,L)}
+books(.06,.9,.23,-.27,L,.1);books(.06,.9,.57,-.27,L,.1);books(.06,.9,.91,-.27,L,.1);
+PL(.48,.7,-.15,.5,1.3,L);PL(.48,1.04,-.15,.5,1.3,L);
+const DL=new T.Group(),DR=new T.Group();DL.position.set(X0+.02,0,.6);DR.position.set(X1-.02,0,.6);S.add(DL,DR);
+B(0,.47,1.25,1.86,0,.02,md,DL);B(-.47,0,1.25,1.86,0,.02,md,DR);
+/* lights */
+const hemi=new T.HemisphereLight(0xdfe8ff,0x554b40,.12);S.add(hemi);
+const cl=new T.PointLight(0xfff1dd,0,9,2);cl.position.set(2.3,2.5,1.8);S.add(cl);
+/* orbit camera */
+let tg=new T.Vector3(),th=0,ph=1,rd=5;
+function view(p,t){tg.set(...t);const v=new T.Vector3(...p).sub(tg);rd=v.length();th=Math.atan2(v.x,v.z);ph=Math.acos(v.y/rd)}
+const VW=[[[4.4,1.7,3.3],[2,1.3,.3]],[[2.4,1.5,5.4],[2.4,1.3,0]],[[2.35,8.5,1.9],[2.35,0,1.7]]];
+view(...VW[0]);
+const cv=R.domElement,pt=new Map();let pd=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY])};
+cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);pd=0};
+cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;
+if(pt.size==1){th-=(e.clientX-o[0])*.006;ph-=(e.clientY-o[1])*.006}
+else{pt.set(e.pointerId,[e.clientX,e.clientY]);const a=[...pt.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)rd*=pd/d;pd=d}
+pt.set(e.pointerId,[e.clientX,e.clientY])};
+cv.onwheel=e=>{e.preventDefault();rd*=1+e.deltaY*.001};
+/* controls */
+let on=1,night=1,tl=0,tb=0,lv=0,bv=0,cyc=0,col=new T.Color(0xffb36b),br=.8;
+const $=i=>document.getElementById(i);
+[[0xffb36b,'Warm white'],[0xa9d6ff,'Cool white'],[0xb46bff,'Violet'],[-1,'Colour cycle']].forEach(a=>{const b=document.createElement('button');b.className='sw';b.title=a[1];b.setAttribute('aria-label',a[1]);
+b.style.background=a[0]<0?'conic-gradient(#f55,#fd5,#5d8,#5bf,#a6f,#f55)':'#'+a[0].toString(16).padStart(6,'0');
+b.onclick=()=>{cyc=a[0]<0;if(!cyc)col.set(a[0])};$('sw').appendChild(b)});
+$('led').onclick=e=>{on^=1;e.target.classList.toggle('on')};
+$('nt').onclick=e=>{night^=1;e.target.classList.toggle('on');e.target.textContent=night?'Night':'Day'};
+$('dr').onclick=e=>{tl^=1;e.target.classList.toggle('on')};
+$('db').onclick=e=>{tb^=1;e.target.classList.toggle('on')};
+$('br').oninput=e=>br=+e.target.value;
+document.querySelectorAll('.v').forEach(b=>b.onclick=()=>view(...VW[+b.dataset.v]));
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const tmp=new T.Vector3();
+(function loop(t){requestAnimationFrame(loop);
+ph=Math.min(Math.max(ph,.05),3.1);rd=Math.min(Math.max(rd,.6),12);
+C.position.set(tg.x+rd*Math.sin(ph)*Math.sin(th),tg.y+rd*Math.cos(ph),tg.z+rd*Math.sin(ph)*Math.cos(th));C.lookAt(tg);
+walls.forEach(w=>w.g.visible=tmp.copy(C.position).sub(w.p).dot(w.n)>0);ce.visible=C.position.y<H;
+lv+=(tl-lv)*.06;bv+=(tb-bv)*.06;L.rotation.y=-1.9*lv;DL.rotation.y=-1.9*bv;DR.rotation.y=1.9*bv;
+if(cyc)col.setHSL((t/9000)%1,.9,.62);
+ledM.color.copy(col).multiplyScalar(on?.6+.4*br:.08);glM.color.copy(col);glM.opacity=on?.12+.3*br:0;
+lt.forEach(a=>{a[0].color.copy(col);a[0].intensity=on?a[1]*br*1.25*(night?1:.6):0});
+dl.intensity=bv>.1?.9:0;hemi.intensity=night?.12:.8;cl.intensity=night?0:.7;
+S.background.set(night?0x0b0d0e:0x2b3135);
+R.render(S,C)})(0);
+</script></body></html>
