@@ -16,15 +16,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 button{cursor:pointer}button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sw{width:30px;height:30px;padding:0!important;border-radius:50%!important}
+#pad{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,38px);gap:4px}
+#pad button{height:38px;background:var(--pn);border:1px solid var(--ln);border-radius:8px;color:var(--fg);font:inherit;touch-action:none;user-select:none}
 input[type=range]{width:90px;padding:0}
 </style></head><body>
-<div id="hd"><b>Living room, V2 concept</b><span>Drag to orbit. Scroll or pinch to zoom.</span></div>
+<div id="hd"><b>Living room, V2 concept</b><span>Drag to look. WASD or the pad to move, Q and E for down and up, scroll to move forward.</span></div>
 <div id="ui">
 <button id="led" class="on">LED strips</button><span id="sw" style="display:flex;gap:6px;padding:4px 8px"></span>
 <input id="br" type="range" min="0.1" max="1" step="0.05" value="0.8" aria-label="LED brightness">
-<button id="nt" class="on">Night</button><button id="dr">Secret door</button><button id="db">Board bay</button>
+<button class="t" data-t="0">Morning</button><button class="t" data-t="1">Day</button><button class="t" data-t="2">Evening</button><button class="t on" data-t="3">Night</button><button id="dr">Secret door</button>
 <button class="v" data-v="0">Inside SE</button><button class="v" data-v="1">Front</button><button class="v" data-v="2">Top</button>
 </div>
+<div id="pad"><button data-k="pu" aria-label="Up">▲</button><button data-k="pf" aria-label="Forward">↑</button><button data-k="pd" aria-label="Down">▼</button><button data-k="pl" aria-label="Left">←</button><button data-k="pb" aria-label="Back">↓</button><button data-k="pr" aria-label="Right">→</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const T=THREE,S=new T.Scene(),H=2.77;S.background=new T.Color(0x0b0d0e);
@@ -52,7 +55,7 @@ g=W([-1,0,0],[4.69,0,1.7]);B(4.69,4.79,0,H,-.06,3.5,mw,g);
 g=W([0,0,-1],[1.8,0,3.5]);B(-.1,3.59,0,H,3.5,3.6,mw,g);
 g=W([1,0,0],[0,0,2]);
 [[.58,.89,0,H],[.89,1.43,0,1.2],[.89,1.43,2.2,H],[1.43,2.57,0,H],[2.57,3.43,2.05,H],[3.43,3.5,0,H]].forEach(a=>B(-.1,0,a[2],a[3],a[0],a[1],mw,g));
-B(-.06,-.04,1.2,2.2,.89,1.43,new T.MeshBasicMaterial({color:0x9ccbff,transparent:true,opacity:.35}),g);
+const gl=new T.MeshBasicMaterial({color:0x9ccbff,transparent:true,opacity:.45});B(-.06,-.04,1.2,2.2,.89,1.43,gl,g);
 B(-.07,0,1.2,1.24,.89,1.43,mk,g);B(-.07,0,2.16,2.2,.89,1.43,mk,g);B(-.07,0,1.2,2.2,.89,.93,mk,g);B(-.07,0,1.2,2.2,1.39,1.43,mk,g);
 g=W([.695,0,.719],[.3,0,.29]);const ch=new T.Mesh(new T.BoxGeometry(.836,H,.1),mw);ch.position.set(.265,H/2,.254);ch.rotation.y=.7686;g.add(ch);
 /* stair opening and half wall */
@@ -76,57 +79,66 @@ B(1.45,2.05,.95,1.4,.3,.33,mk);B(1.47,2.03,.97,1.38,.335,.34,mon);B(1.72,1.78,.7
 /* east cabinet */
 const X0=2.87,X1=3.87;
 B(X0,X1,1.9,H,0,.6,mb);B(X0+.01,X0+.495,1.92,2.75,.6,.62,md);B(X0+.505,X1-.01,1.92,2.75,.6,.62,md);
-B(X0,X0+.02,0,1.9,0,.6,mb);B(X1-.02,X1,0,1.9,0,.6,mb);B(X0,X1,1.88,1.9,0,.6,mb);B(X0,X1,0,.21,.3,.6,mb);
+B(X0,X0+.02,0,1.9,0,.6,mb);B(X1-.02,X1,0,1.9,0,.6,mb);B(X0,X1,0,.21,.3,.6,mb);
 led(X0+.03,X1-.03,.2,.215,.57,.59);PL(3.37,.12,.95,.6,1.6);
 const DB=B(3.17,3.57,1.42,1.66,0,.05,M(0xd6d6d6));for(let i=0;i<10;i++)B(3.2+i*.034,3.225+i*.034,1.5,1.6,.05,.07,mk);
 const dl=PL(3.37,1.78,.3,0,1.4);dl.color.set(0xffffff);lt.pop();
-const L=new T.Group();L.position.set(X0+.02,0,.6);S.add(L);
-const lw=.96;B(0,lw,.21,1.23,-.3,-.28,mb,L);B(0,.02,.21,1.23,-.3,0,mb,L);B(lw-.02,lw,.21,1.23,-.3,0,mb,L);
-for(let k=0;k<4;k++){const y=.21+k*.34;B(0,lw,y,y+.02,-.3,0,mb,L);if(k>0)led(.03,lw-.03,y-.014,y,-.04,-.015,L)}
-books(.06,.9,.23,-.27,L,.1);books(.06,.9,.57,-.27,L,.1);books(.06,.9,.91,-.27,L,.1);
-PL(.48,.7,-.15,.5,1.3,L);PL(.48,1.04,-.15,.5,1.3,L);
-const DL=new T.Group(),DR=new T.Group();DL.position.set(X0+.02,0,.6);DR.position.set(X1-.02,0,.6);S.add(DL,DR);
-B(0,.47,1.25,1.86,0,.02,md,DL);B(-.47,0,1.25,1.86,0,.02,md,DR);
+const L=new T.Group();L.position.set(X1-.02,0,.6);S.add(L);
+const lw=.96;B(-lw,0,.21,1.9,-.3,-.28,mb,L);B(-lw,-lw+.02,.21,1.9,-.3,0,mb,L);B(-.02,0,.21,1.9,-.3,0,mb,L);
+for(let k=0;k<5;k++){const y=.21+k*.34;B(-lw,0,y,y+.02,-.3,0,mb,L);if(k>0)led(-lw+.03,-.03,y-.014,y,-.04,-.015,L)}B(-lw,0,1.88,1.9,-.3,0,mb,L);
+books(-.9,-.06,.23,-.27,L,.1);books(-.9,-.06,.57,-.27,L,.1);books(-.9,-.06,.91,-.27,L,.1);
+PL(-.48,.7,-.15,.5,1.3,L);PL(-.48,1.2,-.15,.5,1.3,L);PL(-.48,1.7,-.15,.5,1.3,L);
+
+
 /* lights */
 const hemi=new T.HemisphereLight(0xdfe8ff,0x554b40,.12);S.add(hemi);
 const cl=new T.PointLight(0xfff1dd,0,9,2);cl.position.set(2.3,2.5,1.8);S.add(cl);
+const sp=new T.SpotLight(0xffffff,0,12,.5,.6,1);sp.position.set(-1.2,2,1.16);sp.target.position.set(1.8,0,1.16);S.add(sp,sp.target);
 /* orbit camera */
-let tg=new T.Vector3(),th=0,ph=1,rd=5;
-function view(p,t){tg.set(...t);const v=new T.Vector3(...p).sub(tg);rd=v.length();th=Math.atan2(v.x,v.z);ph=Math.acos(v.y/rd)}
+const pos=C.position;let yaw=0,pitch=0;C.rotation.order='YXZ';const cp=(v,a,b)=>Math.min(Math.max(v,a),b);
+function view(p,t){pos.set(...p);const v=new T.Vector3(...t).sub(pos);yaw=Math.atan2(-v.x,-v.z);pitch=Math.asin(v.y/v.length())}
 const VW=[[[4.4,1.7,3.3],[2,1.3,.3]],[[2.4,1.5,5.4],[2.4,1.3,0]],[[2.35,8.5,1.9],[2.35,0,1.7]]];
 view(...VW[0]);
 const cv=R.domElement,pt=new Map();let pd=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY])};
 cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);pd=0};
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;
-if(pt.size==1){th-=(e.clientX-o[0])*.006;ph-=(e.clientY-o[1])*.006}
-else{pt.set(e.pointerId,[e.clientX,e.clientY]);const a=[...pt.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)rd*=pd/d;pd=d}
+const dx=e.clientX-o[0],dy=e.clientY-o[1];if(pt.size==1){if(e.shiftKey||e.buttons&2)pan(dx,dy);else{yaw-=dx*.004;pitch=cp(pitch-dy*.004,-1.5,1.5)}}
+else{pt.set(e.pointerId,[e.clientX,e.clientY]);const a=[...pt.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)mv((d-pd)*.01);pd=d;pan(dx/2,dy/2)}
 pt.set(e.pointerId,[e.clientX,e.clientY])};
-cv.onwheel=e=>{e.preventDefault();rd*=1+e.deltaY*.001};
+cv.onwheel=e=>{e.preventDefault();mv(-e.deltaY*.003)};cv.oncontextmenu=e=>e.preventDefault();
+const fw=()=>new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)),rt=()=>new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+function mv(a){pos.addScaledVector(fw(),a)}
+function pan(dx,dy){pos.addScaledVector(rt(),-dx*.004);pos.y+=dy*.004}
+const ky={},kn=e=>e.key.length==1?e.key.toLowerCase():e.key;addEventListener('keydown',e=>{if(e.target.tagName!='INPUT')ky[kn(e)]=1});addEventListener('keyup',e=>{ky[kn(e)]=0});
+document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=()=>ky[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>ky[b.dataset.k]=0});
 /* controls */
-let on=1,night=1,tl=0,tb=0,lv=0,bv=0,cyc=0,col=new T.Color(0xffb36b),br=.8;
+let on=1,ti=3,tl=0,lv=0,cyc=0,col=new T.Color(0xffb36b),br=.8;
 const $=i=>document.getElementById(i);
 [[0xffb36b,'Warm white'],[0xa9d6ff,'Cool white'],[0xb46bff,'Violet'],[-1,'Colour cycle']].forEach(a=>{const b=document.createElement('button');b.className='sw';b.title=a[1];b.setAttribute('aria-label',a[1]);
 b.style.background=a[0]<0?'conic-gradient(#f55,#fd5,#5d8,#5bf,#a6f,#f55)':'#'+a[0].toString(16).padStart(6,'0');
 b.onclick=()=>{cyc=a[0]<0;if(!cyc)col.set(a[0])};$('sw').appendChild(b)});
 $('led').onclick=e=>{on^=1;e.target.classList.toggle('on')};
-$('nt').onclick=e=>{night^=1;e.target.classList.toggle('on');e.target.textContent=night?'Night':'Day'};
+document.querySelectorAll('.t').forEach(b=>b.onclick=()=>{ti=+b.dataset.t;document.querySelectorAll('.t').forEach(x=>x.classList.toggle('on',x==b))});
 $('dr').onclick=e=>{tl^=1;e.target.classList.toggle('on')};
-$('db').onclick=e=>{tb^=1;e.target.classList.toggle('on')};
+
 $('br').oninput=e=>br=+e.target.value;
 document.querySelectorAll('.v').forEach(b=>b.onclick=()=>view(...VW[+b.dataset.v]));
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
 addEventListener('resize',size);size();
-const tmp=new T.Vector3();
+const tmp=new T.Vector3(),tmpc=new T.Color(),TOD=[{sky:0xa9c8e8,hs:0xcfe0ff,hi:.55,ci:.35,wc:0xcfe3ff,wi:.8,wy:2,led:.55},{sky:0xbfdcf5,hs:0xffffff,hi:.85,ci:.7,wc:0xffffff,wi:1.3,wy:2.4,led:.4},{sky:0xd9825a,hs:0xffc79a,hi:.3,ci:.12,wc:0xffa24d,wi:2,wy:.9,led:.9},{sky:0x0b0d0e,hs:0x9ab0ff,hi:.1,ci:0,wc:0x6b88c8,wi:.35,wy:2,led:1.25}];
+const cur={sky:new T.Color(0x0b0d0e),hs:new T.Color(0x9ab0ff),wc:new T.Color(0x6b88c8),hi:.1,ci:0,wi:.35,wy:2,led:1.25};let t0=0;
 (function loop(t){requestAnimationFrame(loop);
-ph=Math.min(Math.max(ph,.05),3.1);rd=Math.min(Math.max(rd,.6),12);
-C.position.set(tg.x+rd*Math.sin(ph)*Math.sin(th),tg.y+rd*Math.cos(ph),tg.z+rd*Math.sin(ph)*Math.cos(th));C.lookAt(tg);
+const dt=Math.min((t-t0)/1000,.1);t0=t;const n=q=>ky[q]?1:0,v=dt*1.6*(ky.Shift?3:1),fd=n('w')+n('ArrowUp')+n('pf')-n('s')-n('ArrowDown')-n('pb'),sd=n('d')+n('ArrowRight')+n('pr')-n('a')-n('ArrowLeft')-n('pl'),ud=n('e')+n('pu')-n('q')-n('pd');
+pos.addScaledVector(fw(),fd*v).addScaledVector(rt(),sd*v);pos.y+=ud*v;pos.set(cp(pos.x,-12,16),cp(pos.y,.2,12),cp(pos.z,-12,16));
+C.rotation.set(pitch,yaw,0);
 walls.forEach(w=>w.g.visible=tmp.copy(C.position).sub(w.p).dot(w.n)>0);ce.visible=C.position.y<H;
-lv+=(tl-lv)*.06;bv+=(tb-bv)*.06;L.rotation.y=-1.9*lv;DL.rotation.y=-1.9*bv;DR.rotation.y=1.9*bv;
+lv+=(tl-lv)*.06;L.rotation.y=1.5*lv;
 if(cyc)col.setHSL((t/9000)%1,.9,.62);
-ledM.color.copy(col).multiplyScalar(on?.6+.4*br:.08);glM.color.copy(col);glM.opacity=on?.12+.3*br:0;
-lt.forEach(a=>{a[0].color.copy(col);a[0].intensity=on?a[1]*br*1.25*(night?1:.6):0});
-dl.intensity=bv>.1?.9:0;hemi.intensity=night?.12:.8;cl.intensity=night?0:.7;
-S.background.set(night?0x0b0d0e:0x2b3135);
+ledM.color.copy(col).multiplyScalar(on?.6+.4*br:.08);glM.color.copy(col);glM.opacity=on?(.12+.3*br)*Math.min(cur.led,1):0;
+lt.forEach(a=>{a[0].color.copy(col);a[0].intensity=on?a[1]*br*1.25*cur.led:0});
+const z=TOD[ti],k=.05;cur.sky.lerp(tmpc.set(z.sky),k);cur.hs.lerp(tmpc.set(z.hs),k);cur.wc.lerp(tmpc.set(z.wc),k);['hi','ci','wi','wy','led'].forEach(q=>cur[q]+=(z[q]-cur[q])*k);
+dl.intensity=lv>.1?.9:0;hemi.color.copy(cur.hs);hemi.intensity=cur.hi;cl.intensity=cur.ci;sp.color.copy(cur.wc);sp.intensity=cur.wi;sp.position.y=cur.wy;gl.color.copy(cur.sky);
+S.background.copy(cur.sky);
 R.render(S,C)})(0);
 </script></body></html>
