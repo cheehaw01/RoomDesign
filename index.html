@@ -24,7 +24,7 @@ input[type=range]{width:90px;padding:0}
 <div id="ui">
 <button id="led" class="on">LED strips</button><span id="sw" style="display:flex;gap:6px;padding:4px 8px"></span>
 <input id="br" type="range" min="0.1" max="1" step="0.05" value="0.8" aria-label="LED brightness">
-<button class="t" data-t="0">Morning</button><button class="t" data-t="1">Day</button><button class="t" data-t="2">Evening</button><button class="t on" data-t="3">Night</button><button id="dr">Secret door</button>
+<button class="t" data-t="0">Morning</button><button class="t" data-t="1">Day</button><button class="t" data-t="2">Evening</button><button class="t on" data-t="3">Night</button><button id="wd">West lower</button><button id="wu">West upper</button><button id="dr">Secret door</button>
 <button class="v" data-v="0">Inside SE</button><button class="v" data-v="1">Front</button><button class="v" data-v="2">Top</button>
 </div>
 <div id="pad"><button data-k="pu" aria-label="Up">▲</button><button data-k="pf" aria-label="Forward">↑</button><button data-k="pd" aria-label="Down">▼</button><button data-k="pl" aria-label="Left">←</button><button data-k="pb" aria-label="Back">↓</button><button data-k="pr" aria-label="Right">→</button></div>
@@ -43,7 +43,10 @@ function led(x0,x1,y0,y1,z0,z1,p){B(x0,x1,y0,y1,z0,z1,ledM,p);const e=.025;B(x0-
 let s=7;const rn=()=>(s=s*16807%2147483647)/2147483647;
 function books(x0,x1,y,z,p,hm){let x=x0;while(x<x1-.05){const w=.025+rn()*.03,h=.14+rn()*hm;B(x,x+w,y,y+h,z,z+.2,M(new T.Color().setHSL(rn(),.4,.5)),p);x+=w+.004}}
 /* floor and ceiling */
-P([[.6,0],[3.99,0],[3.99,1.87],[4.69,1.87],[4.69,3.5],[0,3.5],[0,.58]],-.05,0,mf);
+const fc=document.createElement('canvas');fc.width=fc.height=1024;const fx=fc.getContext('2d'),rh=1024/13;
+for(let i=0;i<13;i++){const o=rn()*512;for(let m=0;m<2;m++){const c=`hsl(${28+rn()*6},${34+rn()*8}%,${50+rn()*8}%)`;[o+512*m-1024,o+512*m].forEach(px=>{fx.fillStyle=c;fx.fillRect(px,i*rh,512,rh);for(let k=0;k<14;k++){const y=i*rh+rn()*rh;fx.strokeStyle=rn()<.5?`rgba(70,40,15,${.05+rn()*.07})`:`rgba(240,205,165,${.05+rn()*.07})`;fx.beginPath();fx.moveTo(px,y);fx.bezierCurveTo(px+170,y+(rn()-.5)*7,px+340,y+(rn()-.5)*7,px+512,y);fx.stroke()}fx.fillStyle='rgba(35,20,8,.5)';fx.fillRect(px,i*rh,512,1.5);fx.fillRect(px,i*rh,1.5,rh)})}}
+const ft=new T.CanvasTexture(fc);ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.repeat.set(1/2.4,1/2.4);ft.anisotropy=4;const mfl=new T.MeshStandardMaterial({map:ft,roughness:.5,metalness:0});
+P([[.6,0],[3.99,0],[3.99,1.87],[4.69,1.87],[4.69,3.5],[0,3.5],[0,.58]],-.05,0,mfl);
 const ce=P([[.6,0],[4.69,0],[4.69,3.5],[0,3.5],[0,.58]],H,H+.05,mw);
 /* walls (hidden when the camera is outside them) */
 const walls=[];function W(n,p){const g=new T.Group();S.add(g);walls.push({g,n:new T.Vector3(...n),p:new T.Vector3(...p)});return g}
@@ -62,29 +65,32 @@ g=W([.695,0,.719],[.3,0,.29]);const ch=new T.Mesh(new T.BoxGeometry(.836,H,.1),m
 B(3.87,3.99,0,.71,0,1.87,mw);
 for(let i=0;i<7;i++)B(3.99,4.69,-.18*(i+1)-.4,-.18*(i+1),1.87-.2*(i+1),1.87-.2*i,ms);
 /* west cabinet (follows the corner chamfer) */
-const WP=[[0,.58],[.6,0],[.6,.75],[0,.75]];
-P(WP,0,.71,mb);P(WP,1.92,H,mb);
-[[.05,.7],[1.94,2.75]].forEach(a=>{B(.015,.295,a[0],a[1],.75,.77,md);B(.305,.585,a[0],a[1],.75,.77,md)});
+const r=.1,q=(a,c,b)=>{const o=[];for(let i=1;i<=6;i++){const t=i/6,u=1-t;o.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return o};
+const wp=[[0,.58],[.6,0],[.6,.6-r],...q([.6,.6-r],[.6,.6],[.6-r,.6]),[0,.6]];P(wp,0,1.918,mb);P(wp,1.922,H,mb);
+for(let i=1;i<6;i++)B(.01,.6-r-.01,i*.34,i*.34+.012,.59,.601,mk);[2.2,2.5].forEach(y=>B(.01,.6-r-.01,y,y+.012,.59,.601,mk));
+const D=new T.Group(),D2=new T.Group();[D,D2].forEach(d=>{d.position.set(.024,0,.6);S.add(d)});const dw=.6-r-.029;B(0,dw,.004,1.914,0,.02,md,D);B(.4,.415,1,1.3,.02,.035,mk,D);B(0,dw,1.926,H-.005,0,.02,md,D2);B(.4,.415,2,2.25,.02,.035,mk,D2);
+
+
 /* table and wall cabinets */
-P([[0,.58],[.6,0],[2.87,0],[2.87,.6],[2.85,.68],[2.78,.74],[2.7,.75],[0,.75]],.71,.75,mt);
-B(.6,2.87,1.92,H,0,.38,mb);
-for(let i=0;i<3;i++){const x=.6+i*.757;B(x+.01,x+.375,1.94,2.75,.38,.4,md);B(x+.382,x+.747,1.94,2.75,.38,.4,md)}
-P([[.19,.4],[.6,0],[2.87,0],[2.87,.4]],1.6,1.62,mb);
+const tp=[[.6,0],[2.87,0],[2.87,.6],[.5,.6],...q([.5,.6],[.6,.6],[.6,.5])];P(tp,.71,.75,mt);
+P(tp,1.92,H,mb);
+for(let i=0;i<3;i++){const x=.6+i*.757;B(x+.01,x+.375,1.94,2.75,.6,.62,md);B(x+.382,x+.747,1.94,2.75,.6,.62,md)}
+P([[.6,0],[2.87,0],[2.87,.4],[.6,.4]],1.6,1.62,mb);
 books(.75,2.8,1.62,.1,null,.12);
 led(.65,2.84,1.585,1.6,.34,.37);led(.65,2.84,1.885,1.9,.04,.07);
 PL(1,1.5,.38,.9,2.3);PL(1.75,1.5,.38,.9,2.3);PL(2.5,1.5,.38,.9,2.3);PL(1.2,1.8,.14,.5,1.5);PL(2.3,1.8,.14,.5,1.5);
 /* illustrative desk items */
 const mon=new T.MeshBasicMaterial({color:0x3a6ea5});
-B(1.45,2.05,.95,1.4,.3,.33,mk);B(1.47,2.03,.97,1.38,.335,.34,mon);B(1.72,1.78,.75,.95,.3,.34,mk);B(1.6,1.9,.75,.765,.5,.62,mk);
+B(1.45,2.05,.95,1.4,.3,.33,mk);B(1.47,2.03,.97,1.38,.335,.34,mon);B(1.72,1.78,.75,.95,.3,.34,mk);B(1.6,1.9,.75,.765,.36,.48,mk);
 /* east cabinet */
 const X0=2.87,X1=3.87;
 B(X0,X1,1.9,H,0,.6,mb);B(X0+.01,X0+.495,1.92,2.75,.6,.62,md);B(X0+.505,X1-.01,1.92,2.75,.6,.62,md);
-B(X0,X0+.02,0,1.9,0,.6,mb);B(X1-.02,X1,0,1.9,0,.6,mb);B(X0,X1,0,.21,.3,.6,mb);
-led(X0+.03,X1-.03,.2,.215,.57,.59);PL(3.37,.12,.95,.6,1.6);
+B(X0,X0+.02,0,1.9,0,.6,mb);B(X1-.02,X1,0,1.9,0,.6,mb);
+PL(3.37,.12,.95,.6,1.6);
 const DB=B(3.17,3.57,1.42,1.66,0,.05,M(0xd6d6d6));for(let i=0;i<10;i++)B(3.2+i*.034,3.225+i*.034,1.5,1.6,.05,.07,mk);
 const dl=PL(3.37,1.78,.3,0,1.4);dl.color.set(0xffffff);lt.pop();
 const L=new T.Group();L.position.set(X1-.02,0,.6);S.add(L);
-const lw=.96,xa=-lw+.055,xb=-.004,y0=.213,y1=1.897;B(xa,xb,y0,y1,-.3,-.28,mb,L);B(xa,xa+.02,y0,y1,-.3,0,mb,L);B(xb-.02,xb,y0,y1,-.3,0,mb,L);B(-lw+.003,xa+.02,y0,y1,0,.024,md,L);
+const lw=.96,xa=-lw+.055,xb=-.004,y0=.213,y1=1.897,yb=.004;B(xa,xb,yb,y1,-.3,-.28,mb,L);B(xa,xa+.02,yb,y1,-.3,0,mb,L);B(xb-.02,xb,yb,y1,-.3,0,mb,L);B(-lw+.003,xa+.02,yb,y1,0,.024,md,L);B(xa,xb,yb,y0,-.02,0,mb,L);B(xa,xb,.05,.07,-.3,0,mb,L);led(xa+.04,xb-.04,yb,yb+.01,-.004,.001,L);[xa+.08,xb-.08].forEach(x=>[-.06,-.24].forEach(z=>{const w=new T.Mesh(new T.CylinderGeometry(.025,.025,.02,14),mk);w.rotation.z=Math.PI/2;w.position.set(x,.025,z);L.add(w);B(x-.02,x+.02,.05,.055,z-.02,z+.02,ms,L)}));
 for(let k=0;k<5;k++){const y=y0+k*.34;B(xa,xb,y,y+.02,-.3,0,mb,L);if(k>0)led(xa+.03,xb-.03,y-.014,y,-.04,-.015,L)}B(xa,xb,y1-.02,y1,-.3,0,mb,L);
 books(xa+.03,xb-.03,y0+.02,-.27,L,.1);books(xa+.03,xb-.03,y0+.36,-.27,L,.1);books(xa+.03,xb-.03,y0+.7,-.27,L,.1);
 PL(-.48,.7,-.15,.5,1.3,L);PL(-.48,1.2,-.15,.5,1.3,L);PL(-.48,1.7,-.15,.5,1.3,L);
@@ -113,14 +119,14 @@ function pan(dx,dy){pos.addScaledVector(rt(),-dx*.004);pos.y+=dy*.004}
 const ky={},kn=e=>e.key.length==1?e.key.toLowerCase():e.key;addEventListener('keydown',e=>{if(e.target.tagName!='INPUT')ky[kn(e)]=1});addEventListener('keyup',e=>{ky[kn(e)]=0});
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=()=>ky[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>ky[b.dataset.k]=0});
 /* controls */
-let on=1,ti=3,tl=0,lv=0,cyc=0,col=new T.Color(0xffb36b),br=.8;
+let on=1,ti=3,tl=0,lv=0,wd=0,dv=0,wu=0,du=0,cyc=0,col=new T.Color(0xffb36b),br=.8;
 const $=i=>document.getElementById(i);
 [[0xffb36b,'Warm white'],[0xa9d6ff,'Cool white'],[0xb46bff,'Violet'],[-1,'Colour cycle']].forEach(a=>{const b=document.createElement('button');b.className='sw';b.title=a[1];b.setAttribute('aria-label',a[1]);
 b.style.background=a[0]<0?'conic-gradient(#f55,#fd5,#5d8,#5bf,#a6f,#f55)':'#'+a[0].toString(16).padStart(6,'0');
 b.onclick=()=>{cyc=a[0]<0;if(!cyc)col.set(a[0])};$('sw').appendChild(b)});
 $('led').onclick=e=>{on^=1;e.target.classList.toggle('on')};
 document.querySelectorAll('.t').forEach(b=>b.onclick=()=>{ti=+b.dataset.t;document.querySelectorAll('.t').forEach(x=>x.classList.toggle('on',x==b))});
-$('dr').onclick=e=>{tl^=1;e.target.classList.toggle('on')};
+$('wd').onclick=e=>{wd^=1;e.target.classList.toggle('on')};$('wu').onclick=e=>{wu^=1;e.target.classList.toggle('on')};$('dr').onclick=e=>{tl^=1;e.target.classList.toggle('on')};
 
 $('br').oninput=e=>br=+e.target.value;
 document.querySelectorAll('.v').forEach(b=>b.onclick=()=>view(...VW[+b.dataset.v]));
@@ -133,7 +139,7 @@ const dt=Math.min((t-t0)/1000,.1);t0=t;const n=q=>ky[q]?1:0,v=dt*1.6*(ky.Shift?3
 pos.addScaledVector(fw(),fd*v).addScaledVector(rt(),sd*v);pos.y+=ud*v;pos.set(cp(pos.x,-12,16),cp(pos.y,.2,12),cp(pos.z,-12,16));
 C.rotation.set(pitch,yaw,0);
 walls.forEach(w=>w.g.visible=tmp.copy(C.position).sub(w.p).dot(w.n)>0);ce.visible=C.position.y<H;
-lv+=(tl-lv)*.06;L.rotation.y=1.5*lv;
+lv+=(tl-lv)*.06;L.rotation.y=1.5*lv;dv+=(wd-dv)*.06;D.rotation.y=-1.55*dv;du+=(wu-du)*.06;D2.rotation.y=-1.55*du;
 if(cyc)col.setHSL((t/9000)%1,.9,.62);
 ledM.color.copy(col).multiplyScalar(on?.6+.4*br:.08);glM.color.copy(col);glM.opacity=on?(.12+.3*br)*Math.min(cur.led,1):0;
 lt.forEach(a=>{a[0].color.copy(col);a[0].intensity=on?a[1]*br*1.25*cur.led:0});
